@@ -27,15 +27,32 @@ public sealed class HttpExtensionsTests(TestContext testContext)
     public async Task ToResultAsync_OkWithJson_IsSuccessWithData()
     {
         using var client = Client(HttpStatusCode.OK, """{"id":1,"name":"Station"}""");
-        var result = await client.GetAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync<Module>(cancellationToken: testContext.CancellationToken);
-        Assert.AreEqual(new Module(1, "Station"), result.DataOrDefault);
+        var result = await client.GetAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync(TestJsonContext.Default.ModuleData, testContext.CancellationToken);
+        Assert.AreEqual(new ModuleData(1, "Station"), result.DataOrDefault);
+    }
+
+    [TestMethod]
+    public async Task ToResultAsync_ReflectionWithOptions_IsSuccessWithData()
+    {
+        using var client = Client(HttpStatusCode.OK, """{"id":3,"name":"Halt"}""");
+        var result = await client.GetAsync(new Uri("modules/3", UriKind.Relative), testContext.CancellationToken).ToResultAsync<Module>(cancellationToken: testContext.CancellationToken);
+        Assert.AreEqual(new Module(3, "Halt"), result.DataOrDefault);
+    }
+
+    [TestMethod]
+    public async Task ToResultAsync_OptionsWithSourceGeneratedResolver_IsSuccessWithData()
+    {
+        using var client = Client(HttpStatusCode.OK, """{"id":4,"name":"Junction"}""");
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web) { TypeInfoResolver = TestJsonContext.Default };
+        var result = await client.GetAsync(new Uri("modules/4", UriKind.Relative), testContext.CancellationToken).ToResultAsync<ModuleData>(options, testContext.CancellationToken);
+        Assert.AreEqual(new ModuleData(4, "Junction"), result.DataOrDefault);
     }
 
     [TestMethod]
     public async Task ToResultAsync_NoContent_IsSuccessNoData()
     {
         using var client = Client(HttpStatusCode.NoContent);
-        var result = await client.DeleteAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync<Module>(cancellationToken: testContext.CancellationToken);
+        var result = await client.DeleteAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync(TestJsonContext.Default.ModuleData, testContext.CancellationToken);
         Assert.IsTrue(result is SuccessNoData);
     }
 
@@ -43,7 +60,7 @@ public sealed class HttpExtensionsTests(TestContext testContext)
     public async Task ToResultAsync_JsonNull_IsSuccessNoData()
     {
         using var client = Client(HttpStatusCode.OK, "null");
-        var result = await client.GetAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync<Module>(cancellationToken: testContext.CancellationToken);
+        var result = await client.GetAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync(TestJsonContext.Default.ModuleData, testContext.CancellationToken);
         Assert.IsTrue(result is SuccessNoData);
     }
 
@@ -51,7 +68,7 @@ public sealed class HttpExtensionsTests(TestContext testContext)
     public async Task ToResultAsync_NotFound_IsFailureWithStatusCode()
     {
         using var client = Client(HttpStatusCode.NotFound, """{"title":"Not found"}""");
-        var result = await client.GetAsync(new Uri("modules/9", UriKind.Relative), testContext.CancellationToken).ToResultAsync<Module>(cancellationToken: testContext.CancellationToken);
+        var result = await client.GetAsync(new Uri("modules/9", UriKind.Relative), testContext.CancellationToken).ToResultAsync(TestJsonContext.Default.ModuleData, testContext.CancellationToken);
         Assert.IsTrue(result is FailureWithStatusCode { StatusCode: 404 });
     }
 
@@ -59,7 +76,7 @@ public sealed class HttpExtensionsTests(TestContext testContext)
     public async Task ToResultAsync_InvalidJson_IsFailureWithException()
     {
         using var client = Client(HttpStatusCode.OK, "<html></html>");
-        var result = await client.GetAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync<Module>(cancellationToken: testContext.CancellationToken);
+        var result = await client.GetAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync(TestJsonContext.Default.ModuleData, testContext.CancellationToken);
         Assert.IsTrue(result is FailureWithException { Exception: JsonException });
     }
 
@@ -68,7 +85,7 @@ public sealed class HttpExtensionsTests(TestContext testContext)
     {
         using var client = new HttpClient(new FakeHandler((_, _) => throw new HttpRequestException("No connection")))
         { BaseAddress = new Uri("https://example.com/") };
-        var result = await client.GetAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync<Module>(cancellationToken: testContext.CancellationToken);
+        var result = await client.GetAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync(TestJsonContext.Default.ModuleData, testContext.CancellationToken);
         Assert.IsTrue(result is FailureWithException { Exception: HttpRequestException });
     }
 
@@ -81,7 +98,7 @@ public sealed class HttpExtensionsTests(TestContext testContext)
             return new HttpResponseMessage(HttpStatusCode.OK);
         }))
         { BaseAddress = new Uri("https://example.com/"), Timeout = TimeSpan.FromMilliseconds(50) };
-        var result = await client.GetAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync<Module>(cancellationToken: testContext.CancellationToken);
+        var result = await client.GetAsync(new Uri("modules/1", UriKind.Relative), testContext.CancellationToken).ToResultAsync(TestJsonContext.Default.ModuleData, testContext.CancellationToken);
         Assert.IsTrue(result is TimedOut);
     }
 
@@ -97,7 +114,7 @@ public sealed class HttpExtensionsTests(TestContext testContext)
         { BaseAddress = new Uri("https://example.com/") };
         var request = client.GetAsync(new Uri("modules/1", UriKind.Relative), cancellation.Token);
         await cancellation.CancelAsync();
-        await Assert.ThrowsAsync<TaskCanceledException>(() => request.ToResultAsync<Module>(cancellationToken: cancellation.Token));
+        await Assert.ThrowsAsync<TaskCanceledException>(() => request.ToResultAsync(TestJsonContext.Default.ModuleData, cancellation.Token));
     }
 
     [TestMethod]

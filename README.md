@@ -306,20 +306,28 @@ Namespace `Tellurian.Utilities.Web`
 Extensions on `HttpStatusCode`:
 - `IsSuccess` - Returns true if status code is in the 2xx range.
 
-Extensions on `HttpResponseMessage` and `Task<HttpResponseMessage>`, giving a [`Result<T>`](#result):
-- `ToResultAsync<T>(JsonSerializerOptions? options = null, CancellationToken cancellationToken = default)` - For a 2xx status
-  `SuccessWithData<T>` with the JSON body (`JsonSerializerOptions.Web` by default), or `SuccessNoData` when the body is
-  empty or JSON `null`; otherwise `FailureWithStatusCode`. A body that isn't valid JSON gives `FailureWithException`.
-  On a `Task<HttpResponseMessage>` it also awaits the request and disposes the response: a failed request gives
-  `FailureWithException`, and the `HttpClient` timeout `TimedOut`. A cancellation through the token is thrown, not returned.
+Extensions on `HttpResponseMessage` and `Task<HttpResponseMessage>`, giving a [`Result<T>`](#result). Prefer the overloads
+with source-generated JSON metadata: they are safe under trimming and Native AOT (Blazor WebAssembly). Declare the types once
+in a `JsonSerializerContext` of the app:
 ```csharp
-var result = await client.GetAsync($"modules/{id}", cancellationToken).ToResultAsync<Module>(cancellationToken: cancellationToken);
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(Module))]
+internal sealed partial class AppJsonContext : JsonSerializerContext;
 ```
-- `ToResultAsync<T>(JsonTypeInfo<T> jsonTypeInfo, CancellationToken cancellationToken = default)` - The same, with source-generated
-  JSON metadata from a `JsonSerializerContext`: safe under trimming and Native AOT (Blazor WebAssembly), where the overload
-  with `JsonSerializerOptions` warns that it needs reflection.
+- `ToResultAsync<T>(JsonTypeInfo<T> jsonTypeInfo, CancellationToken cancellationToken = default)` - For a 2xx status
+  `SuccessWithData<T>` with the JSON body, read with the metadata of `T` from the context and the context's options, or
+  `SuccessNoData` when the body is empty or JSON `null`; otherwise `FailureWithStatusCode`. A body that isn't valid JSON gives
+  `FailureWithException`. On a `Task<HttpResponseMessage>` it also awaits the request and disposes the response: a failed
+  request gives `FailureWithException`, and the `HttpClient` timeout `TimedOut`. A cancellation through the token is thrown,
+  not returned. A type missing from the context doesn't compile, and `T` is inferred.
 ```csharp
 var result = await client.GetAsync($"modules/{id}", cancellationToken).ToResultAsync(AppJsonContext.Default.Module, cancellationToken);
+```
+- `ToResultAsync<T>(JsonSerializerOptions? options = null, CancellationToken cancellationToken = default)` - The same, with
+  reflection-based JSON (`JsonSerializerOptions.Web` by default), still available for apps that are not trimmed. It warns under
+  trimming and Native AOT; options with a source-generated `TypeInfoResolver` don't need reflection.
+```csharp
+var result = await client.GetAsync($"modules/{id}", cancellationToken).ToResultAsync<Module>(cancellationToken: cancellationToken);
 ```
 
 

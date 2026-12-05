@@ -10,6 +10,11 @@
 	  <Title>$(AssemblyName)</Title>
 	  <PackageReadmeFile>README.md</PackageReadmeFile>
 	  <PackageReleaseNotes>
+		  Version 3.0.1
+		  - README: ToResultAsync leads with source-generated JSON, ToResultAsync(AppJsonContext.Default.Module), safe under
+		  trimming and Native AOT. The reflection-based overload with JsonSerializerOptions stays; options with a
+		  source-generated TypeInfoResolver don't need reflection.
+
 		  Version 3.0.0
 		  Breaking changes:
 		  - ToDouble on DateTime and TimeSpan gives the time of day as a fraction of a day (12:00 is 0.5); GetTimeAsDouble follows.

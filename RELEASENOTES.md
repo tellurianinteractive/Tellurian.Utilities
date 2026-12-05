@@ -4,6 +4,14 @@
 The release notes are summaries of important changes and fixes in each release. Earlier releases are listed as tags in the
 repository.
 
+## Release 3.0.1
+Released 2026-12-05
+
+Documentation:
+- The README leads with source-generated JSON for `ToResultAsync`: `ToResultAsync(AppJsonContext.Default.Module)` is safe under
+  trimming and Native AOT. The reflection-based overload with `JsonSerializerOptions` stays, and options with a source-generated
+  `TypeInfoResolver` don't need reflection.
+
 ## Release 3.0.0
 Released 2026-11-27
 Breaking changes:

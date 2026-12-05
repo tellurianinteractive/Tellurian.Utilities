@@ -27,7 +27,8 @@ public static class HttpExtensions
     /// The response as a <see cref="Result{T}"/>: for a 2xx status, <see cref="SuccessWithData{T}"/> with the JSON body,
     /// or <see cref="SuccessNoData"/> when the body is empty or JSON <c>null</c>; otherwise <see cref="FailureWithStatusCode"/>.
     /// A body that isn't valid JSON for <typeparamref name="T"/> gives <see cref="FailureWithException"/>.
-    /// The response is not disposed. Uses reflection; under trimming or Native AOT use
+    /// The response is not disposed. Uses reflection, unless <paramref name="options"/> has a source-generated
+    /// <see cref="JsonSerializerOptions.TypeInfoResolver"/>; under trimming or Native AOT use
     /// <see cref="ToResultAsync{T}(HttpResponseMessage, JsonTypeInfo{T}, CancellationToken)"/>.
     /// </summary>
     /// <param name="response">The response to read.</param>
@@ -57,7 +58,8 @@ public static class HttpExtensions
     /// Awaits a request, such as <c>client.GetAsync(url)</c>, and gives the response as a <see cref="Result{T}"/>
     /// (see <see cref="ToResultAsync{T}(HttpResponseMessage, JsonSerializerOptions?, CancellationToken)"/>), and disposes it.
     /// A failed request gives <see cref="FailureWithException"/>, and the <see cref="HttpClient"/> timeout <see cref="TimedOut"/>.
-    /// Uses reflection; under trimming or Native AOT use
+    /// Uses reflection, unless <paramref name="options"/> has a source-generated
+    /// <see cref="JsonSerializerOptions.TypeInfoResolver"/>; under trimming or Native AOT use
     /// <see cref="ToResultAsync{T}(Task{HttpResponseMessage}, JsonTypeInfo{T}, CancellationToken)"/>.
     /// </summary>
     /// <param name="request">The request to await.</param>
